@@ -287,12 +287,6 @@ function MonitorFeaturesSettings(props) {
             { value: 0, label: "Mode 1", icon: "" },
             { value: 1, label: "Mode 2", icon: "" },
             { value: 2, label: "Mode 3", icon: "" }
-        ],
-        pbpModes: [
-            { value: 0, label: "Off", icon: "e7e8" },
-            { value: 17, label: "50/50", icon: "e7f4" },
-            { value: 18, label: "80/20", icon: "e7f4" },
-            { value: 19, label: "75/25", icon: "e7f4" }
         ]
     }, settings))
 
@@ -368,17 +362,15 @@ function MonitorFeaturesSettings(props) {
         <div className="button-modes-editor">
             <label>Button Modes</label>
             <div className="button-modes-list">
-                {/* Use PBP modes for 0xDC, otherwise use generic button modes */}
-                {((vcp === "0xdc" || vcp === "0xDC") ? settingsObj.pbpModes : settingsObj.buttonModes).map((mode, index) => (
+                {settingsObj.buttonModes.map((mode, index) => (
                     <div key={index} className="input-row" style={{marginTop: "5px"}}>
                         <input
                             type="number"
                             value={mode.value}
                             onChange={e => {
-                                const modeType = (vcp === "0xdc" || vcp === "0xDC") ? "pbpModes" : "buttonModes"
-                                const newModes = [...settingsObj[modeType]]
+                                const newModes = [...settingsObj.buttonModes]
                                 newModes[index].value = parseInt(e.target.value) || 0
-                                onChangeHandler(modeType, newModes)
+                                onChangeHandler("buttonModes", newModes)
                             }}
                             style={{width: "60px", marginRight: "10px"}}
                             placeholder="Value"
@@ -387,10 +379,9 @@ function MonitorFeaturesSettings(props) {
                             type="text"
                             value={mode.label}
                             onChange={e => {
-                                const modeType = (vcp === "0xdc" || vcp === "0xDC") ? "pbpModes" : "buttonModes"
-                                const newModes = [...settingsObj[modeType]]
+                                const newModes = [...settingsObj.buttonModes]
                                 newModes[index].label = e.target.value
-                                onChangeHandler(modeType, newModes)
+                                onChangeHandler("buttonModes", newModes)
                             }}
                             placeholder="Label"
                         />
@@ -398,10 +389,9 @@ function MonitorFeaturesSettings(props) {
                             style={{fontFamily: `"Segoe Fluent Icons", "Segoe MDL2 Assets"`, marginLeft: "10px", width: "80px"}}
                             value={mode.icon || ""}
                             onChange={e => {
-                                const modeType = (vcp === "0xdc" || vcp === "0xDC") ? "pbpModes" : "buttonModes"
-                                const newModes = [...settingsObj[modeType]]
+                                const newModes = [...settingsObj.buttonModes]
                                 newModes[index].icon = e.target.value
-                                onChangeHandler(modeType, newModes)
+                                onChangeHandler("buttonModes", newModes)
                             }}
                             title="Button Icon"
                         >
@@ -410,9 +400,8 @@ function MonitorFeaturesSettings(props) {
                         </select>
                         <button
                             onClick={() => {
-                                const modeType = (vcp === "0xdc" || vcp === "0xDC") ? "pbpModes" : "buttonModes"
-                                const newModes = settingsObj[modeType].filter((_, i) => i !== index)
-                                onChangeHandler(modeType, newModes)
+                                const newModes = settingsObj.buttonModes.filter((_, i) => i !== index)
+                                onChangeHandler("buttonModes", newModes)
                             }}
                             style={{marginLeft: "10px"}}
                         >
@@ -422,9 +411,8 @@ function MonitorFeaturesSettings(props) {
                 ))}
                 <button
                     onClick={() => {
-                        const modeType = (vcp === "0xdc" || vcp === "0xDC") ? "pbpModes" : "buttonModes"
-                        const newModes = [...settingsObj[modeType], { value: 0, label: "", icon: "" }]
-                        onChangeHandler(modeType, newModes)
+                        const newModes = [...settingsObj.buttonModes, { value: 0, label: "", icon: "" }]
+                        onChangeHandler("buttonModes", newModes)
                     }}
                     style={{marginTop: "10px"}}
                 >

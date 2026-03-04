@@ -16,6 +16,7 @@
 | `0x12` | Contrast | 0-100 | |
 | `0x13` | Backlight Control | 0-100 | Alternative brightness |
 | `0x62` | Audio Speaker Volume | 0-100 | |
+| `0x8D` | Audio Mute | 1=Mute, 2=Unmute | |
 | `0xD6` | Power Mode | 1=On, 4=Standby, 5=Off | Use with caution |
 | `0x60` | Input Source | See below | |
 
@@ -29,18 +30,29 @@
 | 18 (0x12) | HDMI-2 |
 | 27 (0x1B) | USB-C |
 
-### PBP / Picture-by-Picture (0xE9)
+### PBP / PIP Mode (0xE9)
 
-Controls the monitor's split-screen PBP mode. This is the key feature for
-splitting the ultrawide into multiple virtual displays.
+Controls the monitor's split-screen PBP and Picture-in-Picture modes.
+
+**PBP (Split Screen)**
 
 | Value | Mode | Description |
 |-------|------|-------------|
 | 0 | Off | Single full-screen display |
-| 36 (0x24) | 50/50 | Equal split, two halves |
-| 39 (0x27) | 20/80 | Small left, large right |
-| 40 (0x28) | 80/20 | Large left, small right |
-| 41 (0x29) | 25/75 | Quarter left, three-quarter right |
+| 36 (0x24) | **50/50 split** | Equal split, two halves |
+| 39 (0x27) | 20/80 split | Small left, large right |
+| 40 (0x28) | 80/20 split | Large left, small right |
+| 41 (0x29) | 25/75 split | Quarter left, three-quarter right |
+| 42 (0x2A) | 75/25 split | Three-quarter left, quarter right |
+
+**PIP (Picture-in-Picture)**
+
+| Value | Mode | Description |
+|-------|------|-------------|
+| 33 (0x21) | PIP small | Small overlay window |
+| 34 (0x22) | PIP large | Large overlay window |
+| 1 | Toggle PIP size | Cycles small/large |
+| 2 | Toggle PIP quadrant | Cycles PIP corner position |
 
 **Note**: When switching PBP modes, Windows will freeze briefly while it
 re-detects the display configuration. This is normal Windows behavior.
@@ -55,6 +67,18 @@ When PBP is active, this controls which input is shown on the secondary side.
 | 17 (0x11) | HDMI-1 |
 | 18 (0x12) | HDMI-2 |
 | 27 (0x1B) | USB-C |
+
+### Swap / Toggle in PBP/PIP (0xE5, 0xE7)
+
+Used when PBP or PIP is active to swap sources and USB without changing mode.
+
+| VCP Code | Value | Function |
+|----------|-------|----------|
+| `0xE5` | 0xF001 | **Swap video sources** (left/right in PBP, main/pip in PIP) |
+| `0xE7` | 0xFF00 | **Swap USB hub** target (switches which input gets USB peripherals) |
+
+These are especially useful for KVM-like switching — swap which PC gets
+keyboard/mouse without changing PBP layout.
 
 ## Twinkle Tray Configuration
 

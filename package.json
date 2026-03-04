@@ -55,7 +55,6 @@
     "productName": "Twinkle Tray",
     "appId": "com.xanderfrangos.twinkle-tray",
     "compression": "normal",
-    "electronLanguages": ["en-US"],
     "directories": {
       "buildResources": "resources"
     },

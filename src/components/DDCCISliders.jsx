@@ -115,7 +115,7 @@ export default function DDCCISliders(props) {
                     const currentValue = values[vcp]
 
                     // Get button configurations from settings or use defaults
-                    const buttonModes = settings?.buttonModes || settings?.pbpModes || [
+                    const buttonModes = settings?.buttonModes || [
                         { value: 0, label: "Mode 1" },
                         { value: 1, label: "Mode 2" },
                         { value: 2, label: "Mode 3" }
@@ -129,7 +129,7 @@ export default function DDCCISliders(props) {
                         icon = (<span className="icon icon-text vfix">{settings.iconText}</span>)
                     } else {
                         // Default icon based on VCP code
-                        const defaultIcon = (vcp === "0xdc" || vcp === "0xDC") ? "&#xE7F4;" : "&#xe897;"
+                        const defaultIcon = "&#xe897;"
                         icon = (<span className="icon vfix" dangerouslySetInnerHTML={{__html: defaultIcon}}></span>)
                     }
 
