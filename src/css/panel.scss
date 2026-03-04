@@ -485,9 +485,9 @@ body[data-is-win11="false"] #root {
 .feature-row.feature-buttons {
     height: auto;
     min-height: 34px;
-    align-items: flex-start;
+    align-items: center;
     padding-top: 5px;
-    padding-bottom: 15px;
+    padding-bottom: 5px;
 }
 
 
@@ -698,31 +698,28 @@ body[data-is-win11="true"] {
 //
 .vcp-button-group {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 4px;
     margin-left: auto;
     padding-left: 12px;
-    align-items: flex-start;
-    align-content: flex-start;
-    max-width: 60%;
+    align-items: center;
 }
 
 .vcp-button {
     background: var(--tray-background);
     border: 1px solid var(--tray-border);
     color: var(--tray-text);
-    padding: 6px 12px;
-    font-size: 13px;
+    padding: 4px 10px;
+    font-size: 12px;
     font-family: inherit;
     cursor: pointer;
     border-radius: 4px;
-    transition: all 0.2s ease;
-    display: flex;
+    transition: all 0.15s ease;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     opacity: 0.8;
-    flex-shrink: 0;
-    min-width: fit-content;
     white-space: nowrap;
 
     &:hover {
