@@ -482,6 +482,14 @@ body[data-is-win11="false"] #root {
     height: 42px;
 }
 
+.feature-row.feature-buttons {
+    height: auto;
+    min-height: 34px;
+    align-items: flex-start;
+    padding-top: 5px;
+    padding-bottom: 15px;
+}
+
 
 
 // Windows 11 style
@@ -682,5 +690,85 @@ body[data-is-win11="true"] {
                 opacity: 0.53;
             }
         }
+    }
+}
+
+//
+// VCP Button Styles
+//
+.vcp-button-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
+    padding-left: 12px;
+    align-items: flex-start;
+    align-content: flex-start;
+    max-width: 60%;
+}
+
+.vcp-button {
+    background: var(--tray-background);
+    border: 1px solid var(--tray-border);
+    color: var(--tray-text);
+    padding: 6px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    opacity: 0.8;
+    flex-shrink: 0;
+    min-width: fit-content;
+    white-space: nowrap;
+
+    &:hover {
+        opacity: 1;
+        background: var(--system-accent-medium);
+        color: white;
+        border-color: var(--system-accent-medium);
+    }
+
+    &:active {
+        transform: scale(0.98);
+    }
+
+    &.active {
+        background: var(--system-accent-color);
+        color: white;
+        border-color: var(--system-accent-color);
+        opacity: 1;
+    }
+
+    .vcp-button-icon {
+        font-size: 14px;
+        margin-right: 6px;
+        
+        &.icon {
+            font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+        }
+    }
+
+    .vcp-button-label {
+        white-space: nowrap;
+        
+        &:empty {
+            display: none;
+        }
+    }
+
+    // Center icon when no text
+    &:has(.vcp-button-label:empty) {
+        .vcp-button-icon {
+            margin-right: 0;
+        }
+    }
+
+    // Fallback for browsers without :has() support
+    .vcp-button-icon:only-child {
+        margin-right: 0;
     }
 }

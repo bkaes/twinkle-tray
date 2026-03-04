@@ -132,6 +132,75 @@ function vcpStr(code) {
   return `0x${parseInt(code).toString(16).toUpperCase()}`
 }
 
+// Get group-aware settings key for monitor (matches frontend logic)
+function getMonitorSettingsKey(monitorHwid) {
+  const monitorGroups = settings?.monitorGroups || {}
+  
+  for (const [groupId, groupMembers] of Object.entries(monitorGroups)) {
+    if (groupMembers.includes(monitorHwid)) {
+      return groupId
+    }
+  }
+  
+  return monitorHwid
+}
+
+// Copy settings from source monitor to all linked monitors in the same group
+function copySettingsToLinkedMonitors(sourceHwid, settingsToSync = ['monitorFeatures', 'monitorFeaturesSettings']) {
+  const monitorGroups = settings?.monitorGroups || {}
+  
+  // Find the group containing the source monitor
+  let targetGroup = null
+  for (const [groupId, groupMembers] of Object.entries(monitorGroups)) {
+    if (groupMembers.includes(sourceHwid)) {
+      targetGroup = { groupId, members: groupMembers }
+      break
+    }
+  }
+  
+  if (!targetGroup || targetGroup.members.length <= 1) {
+    return // No group or only one monitor in group
+  }
+  
+  // Copy settings from source to all other monitors in the group
+  const otherMonitors = targetGroup.members.filter(hwid => hwid !== sourceHwid)
+  
+  settingsToSync.forEach(settingType => {
+    if (settings[settingType] && settings[settingType][sourceHwid]) {
+      const sourceSettings = settings[settingType][sourceHwid]
+      
+      otherMonitors.forEach(targetHwid => {
+        // Initialize the target monitor's settings if they don't exist
+        if (!settings[settingType][targetHwid]) {
+          settings[settingType][targetHwid] = {}
+        }
+        
+        // Deep copy the settings
+        settings[settingType][targetHwid] = JSON.parse(JSON.stringify(sourceSettings))
+        console.log(`Copied ${settingType} from ${sourceHwid} to ${targetHwid}`)
+      })
+      
+      console.log(`Completed copying ${settingType} from ${sourceHwid} to ${otherMonitors.length} monitors`)
+    } else {
+      console.log(`No ${settingType} settings found for source monitor ${sourceHwid}`)
+    }
+  })
+}
+
+// Sync all existing monitor groups (useful for fixing existing groups)
+function syncAllMonitorGroups() {
+  const monitorGroups = settings?.monitorGroups || {}
+  
+  for (const [groupId, groupMembers] of Object.entries(monitorGroups)) {
+    if (groupMembers.length > 1) {
+      // Use the first monitor in the group as the source
+      const sourceHwid = groupMembers[0]
+      console.log(`Syncing group ${groupId} with source ${sourceHwid}`)
+      copySettingsToLinkedMonitors(sourceHwid, ['monitorFeatures', 'monitorFeaturesSettings'])
+    }
+  }
+}
+
 
 
 // Monitors thread
@@ -485,6 +554,7 @@ const defaultSettings = {
   hdrDisplays: {},
   sdrAsMainSliderDisplays: {},
   sdrAsMainSlider: false,
+  monitorGroups: {},
   checkForUpdates: !isDev,
   dismissedUpdate: '',
   language: "system",
@@ -827,6 +897,35 @@ function processSettings(newSettings = {}, sendUpdate = true) {
         }
       } catch(e) {
         console.log("Couldn't read monitorFeatures", e)
+      }
+    }
+
+    // Handle monitor groups changes - copy settings when monitors are linked
+    if (newSettings.monitorGroups !== undefined) {
+      try {
+        const oldGroups = settings.monitorGroups || {}
+        const newGroups = newSettings.monitorGroups || {}
+        
+        // Find newly created or modified groups
+        for (const [groupId, groupMembers] of Object.entries(newGroups)) {
+          const oldGroupMembers = oldGroups[groupId] || []
+          
+          // If this is a new group or members were added
+          if (groupMembers.length > 1 && (
+            !oldGroups[groupId] || 
+            groupMembers.length > oldGroupMembers.length ||
+            groupMembers.some(hwid => !oldGroupMembers.includes(hwid))
+          )) {
+            // Copy settings from the first monitor in the group to all others
+            const sourceHwid = groupMembers[0]
+            if (sourceHwid) {
+              copySettingsToLinkedMonitors(sourceHwid, ['monitorFeatures', 'monitorFeaturesSettings'])
+              console.log(`Copied settings from ${sourceHwid} to linked monitors in group ${groupId}`)
+            }
+          }
+        }
+      } catch(e) {
+        console.log("Couldn't process monitorGroups changes", e)
       }
     }
 
@@ -1902,7 +2001,8 @@ async function refreshMonitors(fullRefresh = false, bypassRateLimit = false) {
       }
 
       // Other DDC/CI normalizations
-      const featuresSettings = settings.monitorFeaturesSettings?.[monitor.hwid[1]]
+      const settingsKey = getMonitorSettingsKey(monitor.hwid[1])
+      const featuresSettings = settings.monitorFeaturesSettings?.[settingsKey]
       if(featuresSettings) {
         // For each feature, check for matching normalization data
         for(const vcp in monitor.features) {
@@ -2072,11 +2172,12 @@ function updateBrightness(index, newLevel, useCap = true, vcpValue = "brightness
         }
 
         // Apply linked DDC/CI features
-        const featuresSettings = settings.monitorFeaturesSettings?.[monitor.hwid[1]]
+        const settingsKey = getMonitorSettingsKey(monitor.hwid[1])
+        const featuresSettings = settings.monitorFeaturesSettings?.[settingsKey]
         if(featuresSettings) {
           // For each feature, check for linked value
           for(const vcp in monitor.features) {
-            if(featuresSettings[vcp]?.linked && settings.monitorFeatures?.[monitor.hwid[1]]?.[vcp]) {
+            if(featuresSettings[vcp]?.linked && settings.monitorFeatures?.[settingsKey]?.[vcp]) {
 
               const maxBrightness = (featuresSettings[vcp].maxVisual ?? 100)
               let processedLevel = newLevel
@@ -2094,7 +2195,8 @@ function updateBrightness(index, newLevel, useCap = true, vcpValue = "brightness
         try {
           
           // Normalize VCP value, if applicable
-          const featuresSettings = settings.monitorFeaturesSettings?.[monitor.hwid[1]]
+          const settingsKey = getMonitorSettingsKey(monitor.hwid[1])
+          const featuresSettings = settings.monitorFeaturesSettings?.[settingsKey]
           if(featuresSettings?.[vcp] && featuresSettings[vcp].min >= 0 && featuresSettings[vcp].max <= 100) {
             level = normalizeBrightness(level, false, featuresSettings[vcp].min, featuresSettings[vcp].max)
           }
@@ -2111,7 +2213,28 @@ function updateBrightness(index, newLevel, useCap = true, vcpValue = "brightness
             value: parseInt(level)
           })
           console.log('monitors-updated', monitor.features?.[vcpString])
-          
+
+          // Synchronize VCP changes to linked monitors in the same group
+          const monitorGroups = settings?.monitorGroups || {}
+          const sourceHwid = monitor.hwid[1]
+
+          // Find group containing this monitor
+          for (const [groupId, groupMembers] of Object.entries(monitorGroups)) {
+            if (groupMembers.includes(sourceHwid) && groupMembers.length > 1) {
+              // Update other monitors in the same group
+              const otherMonitors = groupMembers.filter(hwid => hwid !== sourceHwid)
+
+              otherMonitors.forEach(targetHwid => {
+                const targetMonitor = Object.values(monitors).find(m => m.hwid[1] === targetHwid)
+                if (targetMonitor && targetMonitor.type === "ddcci") {
+                  // Use throttle to avoid recursion and rate limiting
+                  updateBrightnessThrottle(targetMonitor.key, newLevel, useCap, false, vcpValue)
+                }
+              })
+              break
+            }
+          }
+
         } catch(e) {
           console.log(`Couldn't set VCP code ${vcpString} for monitor ${monitor.id}`, e)
         }
@@ -2479,6 +2602,20 @@ ipcMain.on('set-vcp', (e, values) => {
 ipcMain.on('set-sdr-brightness', (e, values) => {
   setRecentlyInteracted(true)
   updateBrightnessThrottle(values.monitor, values.value, false, true, "sdr")
+})
+ipcMain.on('sync-monitor-groups', () => {
+  console.log('Manually syncing all monitor groups...')
+  syncAllMonitorGroups()
+  writeSettings({}, true, true) // Save settings and send update
+})
+ipcMain.on('refresh-vcp-values', () => {
+  console.log('Refreshing VCP values...')
+  monitorsThread.send({
+    type: "flushvcp"
+  })
+  setTimeout(() => {
+    refreshMonitors(true, true)
+  }, 100)
 })
 
 ipcMain.on('get-window-history', () => sendToAllWindows('window-history', windowHistory))
@@ -3262,6 +3399,7 @@ app.on("ready", async () => {
 
     isRefreshing = false
     await refreshMonitors(true, true)
+    syncAllMonitorGroups()
 
     if (settings.brightnessAtStartup) setKnownBrightness();
     if (settings.checkTimeAtStartup) {
