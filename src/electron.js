@@ -2603,9 +2603,14 @@ ipcMain.on('set-sdr-brightness', (e, values) => {
   setRecentlyInteracted(true)
   updateBrightnessThrottle(values.monitor, values.value, false, true, "sdr")
 })
-ipcMain.on('sync-monitor-groups', () => {
-  console.log('Manually syncing all monitor groups...')
-  syncAllMonitorGroups()
+ipcMain.on('sync-monitor-groups', (e, sourceHwid) => {
+  if (sourceHwid) {
+    console.log(`Manually syncing monitor group from source: ${sourceHwid}`)
+    copySettingsToLinkedMonitors(sourceHwid, ['monitorFeatures', 'monitorFeaturesSettings'])
+  } else {
+    console.log('Manually syncing all monitor groups...')
+    syncAllMonitorGroups()
+  }
   writeSettings({}, true, true) // Save settings and send update
 })
 ipcMain.on('refresh-vcp-values', () => {

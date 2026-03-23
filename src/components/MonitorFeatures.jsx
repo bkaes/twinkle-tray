@@ -242,15 +242,7 @@ export default function MonitorFeatures(props) {
         // Add sync button for groups
         if (isInGroup && groupMembers.length > 1) {
             extraHTML.push(
-                <div className="input-row" key="sync-group">
-                    <p><a onClick={() => {
-                        console.log('Syncing monitor group settings...')
-                        window.ipc.send('sync-monitor-groups')
-                    }} className="button">🔄 Sync Group Settings</a></p>
-                    <p style={{fontSize: '12px', opacity: 0.7}}>
-                        Copy settings from {groupMembers[0]} to all linked monitors
-                    </p>
-                </div>
+                <SyncGroupSettings key="sync-group" groupMembers={groupMembers} />
             )
         }
 
@@ -583,6 +575,30 @@ function WindowsIconsOptions(props) {
     return windowsIcons.map(icon => {
         return (<option style={{ fontFamily: `"Segoe Fluent Icons", "Segoe MDL2 Assets"`, fontSize: "18px" }} key={icon} value={icon} dangerouslySetInnerHTML={{ __html: `&#x${icon};` }}></option>)
     })
+}
+
+function SyncGroupSettings({ groupMembers }) {
+    const [sourceHwid, setSourceHwid] = useState(groupMembers[0])
+
+    return (
+        <div className="input-row" key="sync-group">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <label style={{ margin: 0 }}>Copy settings from:</label>
+                <select value={sourceHwid} onChange={e => setSourceHwid(e.target.value)} style={{ flex: '0 1 auto', minWidth: '120px' }}>
+                    {groupMembers.map(hwid => (
+                        <option key={hwid} value={hwid}>{hwid}</option>
+                    ))}
+                </select>
+                <a onClick={() => {
+                    console.log(`Syncing monitor group settings from ${sourceHwid}...`)
+                    window.ipc.send('sync-monitor-groups', sourceHwid)
+                }} className="button">🔄 Sync</a>
+            </div>
+            <p style={{ fontSize: '12px', opacity: 0.7, marginTop: '4px' }}>
+                Copies feature toggles and settings (control type, buttons, etc.) from the selected monitor to all others in this group.
+            </p>
+        </div>
+    )
 }
 
 function MonitorLinkingSettings(props) {

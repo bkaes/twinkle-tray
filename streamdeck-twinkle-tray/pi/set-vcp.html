@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Set VCP Value</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12px;
+      color: #ccc;
+      background: #2d2d2d;
+      margin: 0;
+      padding: 8px;
+    }
+    .sdpi-wrapper { padding: 0 16px; }
+    .sdpi-item {
+      display: flex;
+      align-items: center;
+      margin: 8px 0;
+      min-height: 28px;
+    }
+    .sdpi-item-label {
+      flex: 0 0 90px;
+      text-align: right;
+      padding-right: 8px;
+      color: #9b9b9b;
+      font-size: 11px;
+    }
+    .sdpi-item-value {
+      flex: 1;
+    }
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 4px 6px;
+      background: #3b3b3b;
+      border: 1px solid #555;
+      border-radius: 3px;
+      color: #ddd;
+      font-size: 12px;
+    }
+    select:focus, input:focus {
+      outline: none;
+      border-color: #77b;
+    }
+    .hidden { display: none; }
+    hr {
+      border: none;
+      border-top: 1px solid #444;
+      margin: 12px 0;
+    }
+    .hint {
+      font-size: 10px;
+      color: #777;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="sdpi-wrapper">
+
+    <!-- Monitor -->
+    <div class="sdpi-item">
+      <div class="sdpi-item-label">Monitor</div>
+      <div class="sdpi-item-value">
+        <select id="monitor"></select>
+      </div>
+    </div>
+
+    <!-- VCP Code -->
+    <div class="sdpi-item">
+      <div class="sdpi-item-label">VCP Code</div>
+      <div class="sdpi-item-value">
+        <select id="vcpCode"></select>
+      </div>
+    </div>
+
+    <!-- Custom VCP Code (shown when "Custom" is selected) -->
+    <div class="sdpi-item hidden" id="customVcpRow">
+      <div class="sdpi-item-label">Custom Code</div>
+      <div class="sdpi-item-value">
+        <input type="text" id="customVcpCode" placeholder="0xE9" />
+        <div class="hint">Hex VCP code (e.g. 0xE9)</div>
+      </div>
+    </div>
+
+    <!-- Value preset dropdown (for known VCP codes) -->
+    <div class="sdpi-item hidden" id="presetRow">
+      <div class="sdpi-item-label">Value</div>
+      <div class="sdpi-item-value">
+        <select id="vcpPreset"></select>
+      </div>
+    </div>
+
+    <!-- Raw value (for custom or numeric VCP codes) -->
+    <div class="sdpi-item hidden" id="rawValueRow">
+      <div class="sdpi-item-label">Value</div>
+      <div class="sdpi-item-value">
+        <input type="number" id="vcpValue" min="0" max="65535" placeholder="0" />
+      </div>
+    </div>
+
+    <hr />
+
+    <!-- Button label override -->
+    <div class="sdpi-item">
+      <div class="sdpi-item-label">Button Label</div>
+      <div class="sdpi-item-value">
+        <input type="text" id="buttonLabel" placeholder="(auto)" />
+        <div class="hint">Leave empty for automatic label</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="pi.js"></script>
+  <script>
+    // DOM refs
+    const elMonitor = document.getElementById('monitor');
+    const elVcpCode = document.getElementById('vcpCode');
+    const elCustomVcpRow = document.getElementById('customVcpRow');
+    const elCustomVcpCode = document.getElementById('customVcpCode');
+    const elPresetRow = document.getElementById('presetRow');
+    const elVcpPreset = document.getElementById('vcpPreset');
+    const elRawValueRow = document.getElementById('rawValueRow');
+    const elVcpValue = document.getElementById('vcpValue');
+    const elButtonLabel = document.getElementById('buttonLabel');
+
+    // Populate VCP code dropdown
+    populateSelect(elVcpCode,
+      VCP_CODES.map(c => ({ value: c.code, label: c.label })),
+      ''
+    );
+
+    // ---------------------
+    // Settings → Form
+    // ---------------------
+    function onSettingsLoaded(s) {
+      if (s.monitor) elMonitor.value = s.monitor;
+      if (s.buttonLabel) elButtonLabel.value = s.buttonLabel;
+
+      // Determine if it's a known or custom VCP code
+      const code = s.vcpCode;
+      if (code !== undefined) {
+        const isKnown = VCP_CODES.some(c => c.code === code && c.code !== 'custom');
+        if (isKnown) {
+          elVcpCode.value = code;
+        } else {
+          elVcpCode.value = 'custom';
+          elCustomVcpCode.value = code;
+        }
+      }
+
+      updateValueUI();
+
+      // Set value after UI is built
+      if (s.vcpValue !== undefined) {
+        const preset = VCP_PRESETS[getActiveVcpCode()];
+        if (preset && preset.values.length > 0) {
+          elVcpPreset.value = String(s.vcpValue);
+        } else {
+          elVcpValue.value = s.vcpValue;
+        }
+      }
+    }
+
+    // ---------------------
+    // Plugin messages
+    // ---------------------
+    function onPluginMessage(payload) {
+      if (payload.event === 'monitorList') {
+        populateMonitorSelect(elMonitor, payload.monitors, sdSettings.monitor);
+      }
+    }
+
+    // ---------------------
+    // VCP code logic
+    // ---------------------
+    function getActiveVcpCode() {
+      const sel = elVcpCode.value;
+      if (sel === 'custom') return elCustomVcpCode.value.trim();
+      return sel;
+    }
+
+    function updateValueUI() {
+      const code = getActiveVcpCode();
+      const isCustom = elVcpCode.value === 'custom';
+      const preset = VCP_PRESETS[code];
+
+      // Show/hide custom code input
+      elCustomVcpRow.classList.toggle('hidden', !isCustom);
+
+      if (preset && preset.values.length > 0) {
+        // Show preset dropdown
+        elPresetRow.classList.remove('hidden');
+        elRawValueRow.classList.add('hidden');
+        populateSelect(elVcpPreset,
+          preset.values.map(v => ({ value: String(v.value), label: v.label })),
+          sdSettings.vcpValue !== undefined ? String(sdSettings.vcpValue) : ''
+        );
+      } else {
+        // Show raw number input
+        elPresetRow.classList.add('hidden');
+        elRawValueRow.classList.remove('hidden');
+      }
+    }
+
+    // ---------------------
+    // Form → Settings
+    // ---------------------
+    function save() {
+      const code = getActiveVcpCode();
+      const preset = VCP_PRESETS[code];
+      let value, presetLabel;
+
+      if (preset && preset.values.length > 0) {
+        value = parseInt(elVcpPreset.value, 10);
+        const match = preset.values.find(v => v.value === value);
+        presetLabel = match ? match.label : '';
+      } else {
+        value = parseInt(elVcpValue.value, 10);
+        presetLabel = '';
+      }
+
+      saveSettings({
+        monitor: elMonitor.value,
+        vcpCode: code,
+        vcpValue: isNaN(value) ? 0 : value,
+        vcpPresetLabel: presetLabel,
+        buttonLabel: elButtonLabel.value.trim() || ''
+      });
+    }
+
+    // ---------------------
+    // Event listeners
+    // ---------------------
+    elMonitor.addEventListener('change', save);
+    elVcpCode.addEventListener('change', () => { updateValueUI(); save(); });
+    elCustomVcpCode.addEventListener('change', () => { updateValueUI(); save(); });
+    elVcpPreset.addEventListener('change', save);
+    elVcpValue.addEventListener('change', save);
+    elButtonLabel.addEventListener('change', save);
+  </script>
+</body>
+</html>

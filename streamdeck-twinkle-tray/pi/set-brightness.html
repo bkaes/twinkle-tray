@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Set Brightness</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12px;
+      color: #ccc;
+      background: #2d2d2d;
+      margin: 0;
+      padding: 8px;
+    }
+    .sdpi-wrapper { padding: 0 16px; }
+    .sdpi-item {
+      display: flex;
+      align-items: center;
+      margin: 8px 0;
+      min-height: 28px;
+    }
+    .sdpi-item-label {
+      flex: 0 0 90px;
+      text-align: right;
+      padding-right: 8px;
+      color: #9b9b9b;
+      font-size: 11px;
+    }
+    .sdpi-item-value {
+      flex: 1;
+    }
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 4px 6px;
+      background: #3b3b3b;
+      border: 1px solid #555;
+      border-radius: 3px;
+      color: #ddd;
+      font-size: 12px;
+    }
+    select:focus, input:focus {
+      outline: none;
+      border-color: #77b;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #444;
+      margin: 12px 0;
+    }
+    .hint {
+      font-size: 10px;
+      color: #777;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="sdpi-wrapper">
+
+    <!-- Monitor -->
+    <div class="sdpi-item">
+      <div class="sdpi-item-label">Monitor</div>
+      <div class="sdpi-item-value">
+        <select id="monitor">
+          <option value="">— Select Monitor —</option>
+          <option value="all">All Monitors</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Mode -->
+    <div class="sdpi-item">
+      <div class="sdpi-item-label">Mode</div>
+      <div class="sdpi-item-value">
+        <select id="brightnessMode">
+          <option value="set">Set (absolute)</option>
+          <option value="offset">Offset (relative ±)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Value -->
+    <div class="sdpi-item">
+      <div class="sdpi-item-label" id="valueLabel">Value</div>
+      <div class="sdpi-item-value">
+        <input type="number" id="brightnessValue" min="-100" max="100" value="50" />
+        <div class="hint" id="valueHint">0–100 (brightness percentage)</div>
+      </div>
+    </div>
+
+    <hr />
+
+    <!-- Button label override -->
+    <div class="sdpi-item">
+      <div class="sdpi-item-label">Button Label</div>
+      <div class="sdpi-item-value">
+        <input type="text" id="buttonLabel" placeholder="(auto)" />
+        <div class="hint">Leave empty for automatic label</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="pi.js"></script>
+  <script>
+    const elMonitor = document.getElementById('monitor');
+    const elMode = document.getElementById('brightnessMode');
+    const elValue = document.getElementById('brightnessValue');
+    const elValueHint = document.getElementById('valueHint');
+    const elButtonLabel = document.getElementById('buttonLabel');
+
+    // ---------------------
+    // Settings → Form
+    // ---------------------
+    function onSettingsLoaded(s) {
+      if (s.monitor) elMonitor.value = s.monitor;
+      if (s.brightnessMode) elMode.value = s.brightnessMode;
+      if (s.brightnessValue !== undefined) elValue.value = s.brightnessValue;
+      if (s.buttonLabel) elButtonLabel.value = s.buttonLabel;
+      updateHint();
+    }
+
+    // ---------------------
+    // Plugin messages
+    // ---------------------
+    function onPluginMessage(payload) {
+      if (payload.event === 'monitorList') {
+        // Rebuild dropdown keeping "All Monitors" option
+        const allOpt = { value: 'all', label: 'All Monitors' };
+        const options = [
+          { value: '', label: '— Select Monitor —' },
+          allOpt,
+          ...payload.monitors.map(m => ({ value: m.name || m.id, label: m.name || m.id }))
+        ];
+        populateSelect(elMonitor, options, sdSettings.monitor);
+      }
+    }
+
+    // ---------------------
+    // UI updates
+    // ---------------------
+    function updateHint() {
+      if (elMode.value === 'offset') {
+        elValueHint.textContent = '-100 to +100 (relative adjustment)';
+        elValue.min = -100;
+      } else {
+        elValueHint.textContent = '0–100 (brightness percentage)';
+        elValue.min = 0;
+      }
+    }
+
+    // ---------------------
+    // Form → Settings
+    // ---------------------
+    function save() {
+      saveSettings({
+        monitor: elMonitor.value,
+        brightnessMode: elMode.value,
+        brightnessValue: parseInt(elValue.value, 10) || 0,
+        buttonLabel: elButtonLabel.value.trim() || ''
+      });
+    }
+
+    elMonitor.addEventListener('change', save);
+    elMode.addEventListener('change', () => { updateHint(); save(); });
+    elValue.addEventListener('change', save);
+    elButtonLabel.addEventListener('change', save);
+  </script>
+</body>
+</html>

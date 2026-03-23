@@ -1,0 +1,63 @@
+{
+  "Author": "Brad",
+  "Name": "Twinkle Tray",
+  "Description": "Control monitor brightness, PBP, inputs, and DDC/CI features via Twinkle Tray",
+  "UUID": "com.twinkletray.streamdeck",
+  "Version": "1.0.0.0",
+  "CodePath": "bin/plugin.js",
+  "Icon": "assets/plugin-icon",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.4"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "20",
+    "Debug": "enabled"
+  },
+  "Actions": [
+    {
+      "UUID": "com.twinkletray.streamdeck.setvcp",
+      "Name": "Set VCP Value",
+      "Icon": "assets/set-vcp",
+      "PropertyInspectorPath": "pi/set-vcp.html",
+      "Tooltip": "Send any DDC/CI VCP command to a monitor",
+      "States": [
+        {
+          "Image": "assets/set-vcp",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "UUID": "com.twinkletray.streamdeck.brightness",
+      "Name": "Set Brightness",
+      "Icon": "assets/set-brightness",
+      "PropertyInspectorPath": "pi/set-brightness.html",
+      "Tooltip": "Set or adjust monitor brightness",
+      "States": [
+        {
+          "Image": "assets/set-brightness",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "UUID": "com.twinkletray.streamdeck.refresh",
+      "Name": "Refresh Monitors",
+      "Icon": "assets/refresh",
+      "Tooltip": "Force Twinkle Tray to re-scan monitors",
+      "States": [
+        {
+          "Image": "assets/refresh",
+          "TitleAlignment": "middle"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "streamdeck-twinkle-tray",
+  "version": "1.0.0",
+  "description": "Stream Deck plugin for Twinkle Tray DDC/CI monitor control",
+  "private": true,
+  "main": "bin/plugin.js",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
